@@ -134,6 +134,18 @@ function VoiceToSlideGenerator({
 
   const handleExportPDF = async () => {
     try {
+      // Validate that we have slides
+      if (!slides || slides.length === 0) {
+        toast({
+          title: "Error",
+          description: "No slides available to export. Please generate a presentation first.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      console.log('Starting PDF export with slides:', slides);
+      
       const { jsPDF } = await import('jspdf');
       const html2canvas = (await import('html2canvas')).default;
       
@@ -144,37 +156,78 @@ function VoiceToSlideGenerator({
       for (let i = 0; i < slides.length; i++) {
         const slide = slides[i];
         
+        console.log(`Processing slide ${i + 1}:`, slide);
+        
+        // Validate slide structure
+        if (!slide || !slide.title || !Array.isArray(slide.bullets)) {
+          console.error(`Invalid slide structure at index ${i}:`, slide);
+          continue;
+        }
+        
         // Create a temporary slide element
         const slideElement = document.createElement('div');
-        slideElement.style.width = '1056px';
-        slideElement.style.height = '594px';
-        slideElement.style.background = 'white';
-        slideElement.style.padding = '60px';
-        slideElement.style.fontFamily = 'Arial, sans-serif';
+        slideElement.style.cssText = `
+          width: 1056px;
+          height: 594px;
+          background: white;
+          padding: 60px;
+          font-family: Arial, sans-serif;
+          box-sizing: border-box;
+          position: absolute;
+          top: -10000px;
+          left: -10000px;
+        `;
+        
+        // Safely escape HTML content
+        const escapeHtml = (text: string) => {
+          const div = document.createElement('div');
+          div.textContent = text;
+          return div.innerHTML;
+        };
+        
         slideElement.innerHTML = `
-          <h1 style="font-size: 48px; font-weight: bold; text-align: center; margin-bottom: 60px; color: #1a1a1a;">${slide.title}</h1>
-          <ul style="font-size: 24px; line-height: 1.8; color: #333;">
-            ${slide.bullets.map(bullet => `<li style="margin-bottom: 20px; list-style: none; position: relative; padding-left: 30px;"><span style="position: absolute; left: 0; top: 0; color: #3b82f6; font-weight: bold;">•</span>${bullet}</li>`).join('')}
+          <h1 style="font-size: 48px; font-weight: bold; text-align: center; margin-bottom: 60px; color: #1a1a1a; margin-top: 0;">
+            ${escapeHtml(slide.title)}
+          </h1>
+          <ul style="font-size: 24px; line-height: 1.8; color: #333; margin: 0; padding: 0;">
+            ${slide.bullets.map(bullet => `
+              <li style="margin-bottom: 20px; list-style: none; position: relative; padding-left: 30px;">
+                <span style="position: absolute; left: 0; top: 0; color: #3b82f6; font-weight: bold;">•</span>
+                ${escapeHtml(bullet)}
+              </li>
+            `).join('')}
           </ul>
         `;
         
         document.body.appendChild(slideElement);
         
-        const canvas = await html2canvas(slideElement, {
-          scale: 2,
-          useCORS: true,
-          allowTaint: true
-        });
-        
-        document.body.removeChild(slideElement);
-        
-        if (i > 0) pdf.addPage();
-        
-        const imgData = canvas.toDataURL('image/png');
-        pdf.addImage(imgData, 'PNG', 0, 0, pageWidth, pageHeight);
+        try {
+          const canvas = await html2canvas(slideElement, {
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            backgroundColor: '#ffffff',
+            logging: false
+          });
+          
+          if (i > 0) pdf.addPage();
+          
+          const imgData = canvas.toDataURL('image/png');
+          pdf.addImage(imgData, 'PNG', 0, 0, pageWidth, pageHeight);
+          
+          console.log(`Successfully processed slide ${i + 1}`);
+        } catch (slideError) {
+          console.error(`Error processing slide ${i + 1}:`, slideError);
+          throw new Error(`Failed to process slide ${i + 1}: ${slideError instanceof Error ? slideError.message : 'Unknown error'}`);
+        } finally {
+          // Always remove the element
+          if (slideElement.parentNode) {
+            document.body.removeChild(slideElement);
+          }
+        }
       }
       
-      const fileName = savedPresentation?.title || 'presentation';
+      const fileName = savedPresentation?.title || `presentation-${new Date().toISOString().split('T')[0]}`;
       pdf.save(`${fileName}.pdf`);
       
       toast({
@@ -185,7 +238,7 @@ function VoiceToSlideGenerator({
       console.error('Error exporting PDF:', error);
       toast({
         title: "Error",
-        description: "Failed to export PDF. Please try again.",
+        description: `Failed to export PDF: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: "destructive",
       });
     }
