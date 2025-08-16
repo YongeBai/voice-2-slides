@@ -24,15 +24,29 @@ interface Slide {
   speakerNotes: string;
 }
 
-function VoiceToSlideGenerator() {
-  const [currentStep, setCurrentStep] = useState<Step>("input");
+function VoiceToSlideGenerator({ 
+  currentStep, 
+  setCurrentStep, 
+  slides, 
+  setSlides, 
+  currentSlide, 
+  setCurrentSlide, 
+  savedPresentation, 
+  setSavedPresentation 
+}: {
+  currentStep: Step;
+  setCurrentStep: (step: Step) => void;
+  slides: Slide[];
+  setSlides: (slides: Slide[]) => void;
+  currentSlide: number;
+  setCurrentSlide: (slide: number) => void;
+  savedPresentation: PresentationRecord | null;
+  setSavedPresentation: (presentation: PresentationRecord | null) => void;
+}) {
   const [audioData, setAudioData] = useState<File | Blob | null>(null);
   const [showAudioModal, setShowAudioModal] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
   const [processingStage, setProcessingStage] = useState("");
-  const [slides, setSlides] = useState<Slide[]>([]);
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [savedPresentation, setSavedPresentation] = useState<PresentationRecord | null>(null);
   const { toast } = useToast();
 
   const handleAudioReady = (audio: File | Blob) => {
@@ -418,9 +432,20 @@ function VoiceToSlideGenerator() {
 
 function App() {
   const [location] = useLocation();
+  
+  // Shared presentation state
+  const [currentStep, setCurrentStep] = useState<Step>("input");
+  const [slides, setSlides] = useState<Slide[]>([]);
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [savedPresentation, setSavedPresentation] = useState<PresentationRecord | null>(null);
 
   const handleViewPresentation = (presentation: PresentationRecord) => {
-    // This will be handled by the SavedPresentations component directly
+    // Load the saved presentation data
+    const slidesData = Array.isArray(presentation.slides) ? presentation.slides : [];
+    setSlides(slidesData);
+    setSavedPresentation(presentation);
+    setCurrentSlide(0);
+    setCurrentStep("output");
   };
 
   return (
@@ -471,7 +496,18 @@ function App() {
 
           {/* Main Content */}
           <main>
-            <Route path="/" component={VoiceToSlideGenerator} />
+            <Route path="/" component={() => (
+              <VoiceToSlideGenerator 
+                currentStep={currentStep}
+                setCurrentStep={setCurrentStep}
+                slides={slides}
+                setSlides={setSlides}
+                currentSlide={currentSlide}
+                setCurrentSlide={setCurrentSlide}
+                savedPresentation={savedPresentation}
+                setSavedPresentation={setSavedPresentation}
+              />
+            )} />
             <Route path="/saved" component={() => (
               <SavedPresentations onViewPresentation={handleViewPresentation} />
             )} />

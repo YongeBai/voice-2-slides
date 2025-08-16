@@ -1,6 +1,7 @@
+import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { ChevronLeft, ChevronRight, FileText, ExternalLink } from "lucide-react"
+import { ChevronLeft, ChevronRight, FileText, ExternalLink, Maximize, Minimize } from "lucide-react"
 
 interface Slide {
   title: string
@@ -17,13 +18,75 @@ interface SlideViewerProps {
 
 export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoogleSlides }: SlideViewerProps) {
   const slide = slides[currentSlide]
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  const toggleFullscreen = async () => {
+    if (!containerRef.current) return
+
+    try {
+      if (!isFullscreen) {
+        if (containerRef.current.requestFullscreen) {
+          await containerRef.current.requestFullscreen()
+        } else if ((containerRef.current as any).webkitRequestFullscreen) {
+          await (containerRef.current as any).webkitRequestFullscreen()
+        } else if ((containerRef.current as any).mozRequestFullScreen) {
+          await (containerRef.current as any).mozRequestFullScreen()
+        } else if ((containerRef.current as any).msRequestFullscreen) {
+          await (containerRef.current as any).msRequestFullscreen()
+        }
+        setIsFullscreen(true)
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen()
+        } else if ((document as any).webkitExitFullscreen) {
+          await (document as any).webkitExitFullscreen()
+        } else if ((document as any).mozCancelFullScreen) {
+          await (document as any).mozCancelFullScreen()
+        } else if ((document as any).msExitFullscreen) {
+          await (document as any).msExitFullscreen()
+        }
+        setIsFullscreen(false)
+      }
+    } catch (error) {
+      console.error('Error toggling fullscreen:', error)
+    }
+  }
+
+  // Listen for fullscreen changes
+  const handleFullscreenChange = () => {
+    const isFullscreenNow = !!(document.fullscreenElement || 
+      (document as any).webkitFullscreenElement || 
+      (document as any).mozFullScreenElement || 
+      (document as any).msFullscreenElement)
+    setIsFullscreen(isFullscreenNow)
+  }
+
+  // Add event listeners for fullscreen changes
+  useEffect(() => {
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange)
+    document.addEventListener('msfullscreenchange', handleFullscreenChange)
+    
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange)
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('msfullscreenchange', handleFullscreenChange)
+    }
+  }, [])
 
   if (!slide) return null
 
   return (
-    <div className="flex h-[600px] border border-border rounded-lg overflow-hidden bg-card">
-      {/* Left Sidebar - Slide Thumbnails */}
-      <div className="w-64 border-r border-border bg-muted/30 flex flex-col">
+    <div 
+      ref={containerRef}
+      className={`flex border border-border rounded-lg overflow-hidden bg-card ${isFullscreen ? 'h-screen' : 'h-[600px]'}`}
+    >
+      {/* Left Sidebar - Slide Thumbnails - Only show when not in fullscreen */}
+      {!isFullscreen && (
+        <div className="w-64 border-r border-border bg-muted/30 flex flex-col">
         <div className="p-4 border-b border-border">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm">Slides</h3>
@@ -62,7 +125,8 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
             </button>
           ))}
         </div>
-      </div>
+        </div>
+      )}
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col">
@@ -91,6 +155,19 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
               <Badge variant="outline" className="ml-2" data-testid="slide-indicator">
                 {currentSlide + 1} / {slides.length}
               </Badge>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={toggleFullscreen}
+                className="ml-2"
+                data-testid="button-fullscreen"
+              >
+                {isFullscreen ? (
+                  <><Minimize className="w-4 h-4 mr-2" />Exit Fullscreen</>
+                ) : (
+                  <><Maximize className="w-4 h-4 mr-2" />Fullscreen</>
+                )}
+              </Button>
             </div>
 
             {onExportToGoogleSlides && (
@@ -121,16 +198,18 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
           </div>
         </div>
 
-        {/* Speaker Notes Panel */}
-        <div className="border-t border-border bg-muted/30 p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <FileText className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm font-medium">Speaker Notes</span>
+        {/* Speaker Notes Panel - Only show when not in fullscreen */}
+        {!isFullscreen && (
+          <div className="border-t border-border bg-muted/30 p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <FileText className="w-4 h-4 text-muted-foreground" />
+              <span className="text-sm font-medium">Speaker Notes</span>
+            </div>
+            <p className="text-sm text-muted-foreground leading-relaxed" data-testid={`speaker-notes-${currentSlide}`}>
+              {slide.speakerNotes}
+            </p>
           </div>
-          <p className="text-sm text-muted-foreground leading-relaxed" data-testid={`speaker-notes-${currentSlide}`}>
-            {slide.speakerNotes}
-          </p>
-        </div>
+        )}
       </div>
     </div>
   )
