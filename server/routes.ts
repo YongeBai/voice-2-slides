@@ -119,20 +119,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Debug endpoint to check OAuth configuration
+  app.get('/debug/oauth-config', (req, res) => {
+    const protocol = req.get('x-forwarded-proto') || req.protocol;
+    const host = req.get('host');
+    const currentUrl = `${protocol}://${host}`;
+    
+    res.json({
+      currentDomain: currentUrl,
+      redirectUri: `${currentUrl}/auth/google/callback`,
+      environmentVars: {
+        REPLIT_DEV_DOMAIN: process.env.REPLIT_DEV_DOMAIN,
+        REPL_SLUG: process.env.REPL_SLUG,
+        REPL_OWNER: process.env.REPL_OWNER,
+        REPL_ID: process.env.REPL_ID
+      },
+      headers: {
+        host: req.get('host'),
+        'x-forwarded-proto': req.get('x-forwarded-proto'),
+        'x-replit-user-id': req.get('x-replit-user-id')
+      }
+    });
+  });
+
   // Google OAuth routes
   app.get('/auth/google', (req, res) => {
-    const authUrl = getAuthUrl();
+    console.log('Starting Google OAuth flow');
+    console.log('Request host:', req.get('host'));
+    console.log('Request protocol:', req.protocol);
+    console.log('REPLIT_DEV_DOMAIN:', process.env.REPLIT_DEV_DOMAIN);
+    
+    // Get the current base URL dynamically
+    const protocol = req.get('x-forwarded-proto') || req.protocol;
+    const host = req.get('host');
+    const baseUrl = `${protocol}://${host}`;
+    
+    const authUrl = getAuthUrl(baseUrl);
+    console.log('Generated auth URL:', authUrl);
     res.redirect(authUrl);
   });
 
   app.get('/auth/google/callback', async (req, res) => {
     try {
+      console.log('OAuth callback received');
+      console.log('Callback URL:', req.url);
+      console.log('Query params:', req.query);
+      
       const { code } = req.query;
       if (!code || typeof code !== 'string') {
+        console.log('Missing authorization code');
         return res.status(400).send('Missing authorization code');
       }
 
+      console.log('Exchanging code for tokens...');
       const tokens = await exchangeCodeForTokens(code);
+      console.log('Successfully got tokens');
       
       // Store tokens in session or return them to client
       // For now, we'll redirect back with tokens in URL (not ideal for production)
@@ -140,7 +181,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.redirect(`/?access_token=${accessToken}`);
     } catch (error) {
       console.error('Error in Google OAuth callback:', error);
-      res.status(500).send('Authentication failed');
+      res.status(500).send(`Authentication failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   });
 

@@ -3,9 +3,23 @@ import { Slide } from '@shared/schema';
 
 // Get the correct domain for Replit
 const getRedirectUri = () => {
-  if (process.env.REPLIT_DEV_DOMAIN) {
-    return `${process.env.REPLIT_DEV_DOMAIN}/auth/google/callback`;
+  // Try different environment variables that Replit might use
+  const replitDomain = process.env.REPLIT_DEV_DOMAIN || 
+                      process.env.REPL_SLUG || 
+                      process.env.REPL_OWNER;
+  
+  if (replitDomain) {
+    // If it's already a full URL, use it
+    if (replitDomain.startsWith('http')) {
+      return `${replitDomain}/auth/google/callback`;
+    }
+    // Otherwise construct it
+    return `https://${replitDomain}/auth/google/callback`;
   }
+  
+  console.log('No Replit domain found, using localhost fallback');
+  console.log('Available env vars:', Object.keys(process.env).filter(key => key.includes('REPL')));
+  
   // Fallback for local development
   return 'http://localhost:5000/auth/google/callback';
 };
@@ -16,7 +30,27 @@ const oauth2Client = new google.auth.OAuth2(
   getRedirectUri()
 );
 
-export function getAuthUrl() {
+export function getAuthUrl(baseUrl?: string) {
+  // If a baseUrl is provided, create a new client with the correct redirect URI
+  if (baseUrl) {
+    const dynamicRedirectUri = `${baseUrl}/auth/google/callback`;
+    console.log('Using dynamic redirect URI:', dynamicRedirectUri);
+    
+    const dynamicClient = new google.auth.OAuth2(
+      process.env.GOOGLE_CLIENT_ID,
+      process.env.GOOGLE_CLIENT_SECRET,
+      dynamicRedirectUri
+    );
+    
+    return dynamicClient.generateAuthUrl({
+      access_type: 'offline',
+      scope: [
+        'https://www.googleapis.com/auth/presentations',
+        'https://www.googleapis.com/auth/drive.file'
+      ],
+    });
+  }
+  
   return oauth2Client.generateAuthUrl({
     access_type: 'offline',
     scope: [
