@@ -1,7 +1,6 @@
-import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { ChevronLeft, ChevronRight, FileText, ExternalLink, Maximize, Minimize } from "lucide-react"
+import { ChevronLeft, ChevronRight, FileText } from "lucide-react"
 
 interface Slide {
   title: string
@@ -13,99 +12,17 @@ interface SlideViewerProps {
   slides: Slide[]
   currentSlide: number
   onSlideChange: (index: number) => void
-  onExportToGoogleSlides?: () => void
 }
 
-export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoogleSlides }: SlideViewerProps) {
+export function SlideViewer({ slides, currentSlide, onSlideChange }: SlideViewerProps) {
   const slide = slides[currentSlide]
-  const [isFullscreen, setIsFullscreen] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-
-  const toggleFullscreen = async () => {
-    if (!containerRef.current) return
-
-    try {
-      if (!isFullscreen) {
-        if (containerRef.current.requestFullscreen) {
-          await containerRef.current.requestFullscreen()
-        } else if ((containerRef.current as any).webkitRequestFullscreen) {
-          await (containerRef.current as any).webkitRequestFullscreen()
-        } else if ((containerRef.current as any).mozRequestFullScreen) {
-          await (containerRef.current as any).mozRequestFullScreen()
-        } else if ((containerRef.current as any).msRequestFullscreen) {
-          await (containerRef.current as any).msRequestFullscreen()
-        }
-        // Don't set state here, let the event listener handle it
-      } else {
-        if (document.exitFullscreen) {
-          await document.exitFullscreen()
-        } else if ((document as any).webkitExitFullscreen) {
-          await (document as any).webkitExitFullscreen()
-        } else if ((document as any).mozCancelFullScreen) {
-          await (document as any).mozCancelFullScreen()
-        } else if ((document as any).msExitFullscreen) {
-          await (document as any).msExitFullscreen()
-        }
-        // Don't set state here, let the event listener handle it
-      }
-    } catch (error) {
-      console.error('Error toggling fullscreen:', error)
-    }
-  }
-
-  // Listen for fullscreen changes
-  const handleFullscreenChange = () => {
-    const isFullscreenNow = !!(document.fullscreenElement || 
-      (document as any).webkitFullscreenElement || 
-      (document as any).mozFullScreenElement || 
-      (document as any).msFullscreenElement)
-    setIsFullscreen(isFullscreenNow)
-  }
-
-  // Add event listeners for fullscreen changes and keyboard navigation
-  useEffect(() => {
-    document.addEventListener('fullscreenchange', handleFullscreenChange)
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
-    document.addEventListener('mozfullscreenchange', handleFullscreenChange)
-    document.addEventListener('msfullscreenchange', handleFullscreenChange)
-    
-    // Add keyboard navigation for fullscreen mode
-    const handleKeyPress = (event: KeyboardEvent) => {
-      if (isFullscreen) {
-        if (event.key === 'ArrowLeft' && currentSlide > 0) {
-          event.preventDefault()
-          onSlideChange(currentSlide - 1)
-        } else if (event.key === 'ArrowRight' && currentSlide < slides.length - 1) {
-          event.preventDefault()
-          onSlideChange(currentSlide + 1)
-        } else if (event.key === 'Escape') {
-          event.preventDefault()
-          // Let the browser handle this naturally
-        }
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyPress)
-    
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange)
-      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
-      document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
-      document.removeEventListener('msfullscreenchange', handleFullscreenChange)
-      document.removeEventListener('keydown', handleKeyPress)
-    }
-  }, [isFullscreen, currentSlide, slides.length, onSlideChange])
 
   if (!slide) return null
 
   return (
-    <div 
-      ref={containerRef}
-      className={`flex border border-border rounded-lg overflow-hidden bg-card ${isFullscreen ? 'h-screen' : 'h-[600px]'}`}
-    >
-      {/* Left Sidebar - Slide Thumbnails - Only show when not in fullscreen */}
-      {!isFullscreen && (
-        <div className="w-64 border-r border-border bg-muted/30 flex flex-col">
+    <div className="flex border border-border rounded-lg overflow-hidden bg-card h-[600px]">
+      {/* Left Sidebar - Slide Thumbnails */}
+      <div className="w-64 border-r border-border bg-muted/30 flex flex-col">
         <div className="p-4 border-b border-border">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm">Slides</h3>
@@ -144,8 +61,7 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
             </button>
           ))}
         </div>
-        </div>
-      )}
+      </div>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col">
@@ -153,66 +69,28 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
         <div className="p-4 border-b border-border bg-background/50">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div
-                className={`inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-3 select-none ${
-                  currentSlide === 0 ? 'opacity-50' : 'cursor-pointer hover:bg-accent'
-                }`}
-                onPointerDown={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  if (currentSlide > 0) {
-                    console.log('Previous button clicked, moving from slide:', currentSlide, 'to:', currentSlide - 1)
-                    onSlideChange(currentSlide - 1)
-                  }
-                }}
-                style={{ userSelect: 'none', touchAction: 'manipulation' }}
-                data-testid="button-previous-slide"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                {isFullscreen && <span className="ml-1 text-xs">Prev</span>}
-              </div>
-              <div
-                className={`inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-3 select-none ${
-                  currentSlide === slides.length - 1 ? 'opacity-50' : 'cursor-pointer hover:bg-accent'
-                }`}
-                onPointerDown={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  if (currentSlide < slides.length - 1) {
-                    console.log('Next button clicked, moving from slide:', currentSlide, 'to:', currentSlide + 1)
-                    onSlideChange(currentSlide + 1)
-                  }
-                }}
-                style={{ userSelect: 'none', touchAction: 'manipulation' }}
-                data-testid="button-next-slide"
-              >
-                <ChevronRight className="w-4 h-4" />
-                {isFullscreen && <span className="ml-1 text-xs">Next</span>}
-              </div>
-              <Badge variant="outline" className="ml-2" data-testid="slide-indicator">
-                {currentSlide + 1} / {slides.length}
-              </Badge>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={toggleFullscreen}
-                className="ml-2"
-                data-testid="button-fullscreen"
+                onClick={() => onSlideChange(Math.max(0, currentSlide - 1))}
+                disabled={currentSlide === 0}
+                data-testid="button-previous-slide"
               >
-                {isFullscreen ? (
-                  <><Minimize className="w-4 h-4 mr-2" />Exit Fullscreen</>
-                ) : (
-                  <><Maximize className="w-4 h-4 mr-2" />Fullscreen</>
-                )}
+                <ChevronLeft className="w-4 h-4" />
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onSlideChange(Math.min(slides.length - 1, currentSlide + 1))}
+                disabled={currentSlide === slides.length - 1}
+                data-testid="button-next-slide"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+              <Badge variant="outline" className="ml-2" data-testid="slide-indicator">
+                {currentSlide + 1} / {slides.length}
+              </Badge>
             </div>
-
-            {onExportToGoogleSlides && (
-              <Button onClick={onExportToGoogleSlides} variant="outline" size="sm" data-testid="button-export-google-slides">
-                <ExternalLink className="w-4 h-4 mr-2" />
-                Export to Google Slides
-              </Button>
-            )}
           </div>
         </div>
 
@@ -235,18 +113,16 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
           </div>
         </div>
 
-        {/* Speaker Notes Panel - Only show when not in fullscreen */}
-        {!isFullscreen && (
-          <div className="border-t border-border bg-muted/30 p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <FileText className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-medium">Speaker Notes</span>
-            </div>
-            <p className="text-sm text-muted-foreground leading-relaxed" data-testid={`speaker-notes-${currentSlide}`}>
-              {slide.speakerNotes}
-            </p>
+        {/* Speaker Notes Panel */}
+        <div className="border-t border-border bg-muted/30 p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <FileText className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm font-medium">Speaker Notes</span>
           </div>
-        )}
+          <p className="text-sm text-muted-foreground leading-relaxed" data-testid={`speaker-notes-${currentSlide}`}>
+            {slide.speakerNotes}
+          </p>
+        </div>
       </div>
     </div>
   )

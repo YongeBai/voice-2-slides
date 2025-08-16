@@ -191,89 +191,7 @@ function VoiceToSlideGenerator({
     }
   };
 
-  const handleExportToGoogleSlides = async () => {
-    try {
-      if (!savedPresentation) {
-        toast({
-          title: "Error",
-          description: "Please save the presentation first before exporting to Google Slides",
-          variant: "destructive",
-        });
-        return;
-      }
 
-      // Check if we have an access token from URL (after OAuth)
-      const urlParams = new URLSearchParams(window.location.search);
-      let accessToken = urlParams.get('access_token');
-      
-      if (!accessToken) {
-        // Check localStorage for previously stored token
-        accessToken = localStorage.getItem('google_access_token');
-      }
-      
-      if (!accessToken) {
-        // Redirect to Google OAuth
-        window.location.href = '/auth/google';
-        return;
-      }
-      
-      // Store token for future use
-      localStorage.setItem('google_access_token', accessToken);
-      
-      // Remove token from URL for cleaner appearance
-      if (urlParams.has('access_token')) {
-        const newUrl = window.location.protocol + '//' + window.location.host + window.location.pathname;
-        window.history.replaceState({}, document.title, newUrl);
-      }
-      
-      // Call API to create Google Slides presentation
-      const response = await fetch('/api/create-google-slides', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          accessToken: accessToken,
-          presentationId: savedPresentation.id,
-        }),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Failed to create Google Slides presentation');
-      }
-      
-      const { url } = await response.json();
-      
-      // Open the Google Slides presentation in a new tab
-      window.open(url, '_blank');
-      
-      toast({
-        title: "Success!",
-        description: "Google Slides presentation created successfully.",
-      });
-      
-    } catch (error) {
-      console.error('Error exporting to Google Slides:', error);
-      
-      // If authentication error, clear stored token and retry
-      if (error instanceof Error && error.message.includes('authentication')) {
-        localStorage.removeItem('google_access_token');
-        toast({
-          title: "Authentication Expired",
-          description: "Please try again to re-authenticate.",
-          variant: "destructive",
-        });
-        window.location.href = '/auth/google';
-      } else {
-        toast({
-          title: "Error",
-          description: `Failed to export to Google Slides: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          variant: "destructive",
-        });
-      }
-    }
-  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -408,10 +326,6 @@ function VoiceToSlideGenerator({
                     <Download className="w-4 h-4 mr-2" />
                     Export PDF
                   </Button>
-                  <Button onClick={handleExportToGoogleSlides} data-testid="button-export-google-slides">
-                    <Download className="w-4 h-4 mr-2" />
-                    Export to Google Slides
-                  </Button>
                 </div>
               </div>
 
@@ -420,7 +334,6 @@ function VoiceToSlideGenerator({
                 slides={slides}
                 currentSlide={currentSlide}
                 onSlideChange={setCurrentSlide}
-                onExportToGoogleSlides={handleExportToGoogleSlides}
               />
             </div>
           )}
