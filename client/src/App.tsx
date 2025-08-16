@@ -186,13 +186,13 @@ function VoiceToSlideGenerator({
         };
         
         slideElement.innerHTML = `
-          <h1 style="font-size: 48px; font-weight: bold; text-align: center; margin-bottom: 60px; color: #1a1a1a; margin-top: 0;">
+          <h1 style="font-size: 48px; font-weight: bold; text-align: center; margin-bottom: 60px; color: #1a1a1a; margin-top: 0; font-family: Arial, sans-serif;">
             ${escapeHtml(slide.title)}
           </h1>
-          <ul style="font-size: 24px; line-height: 1.8; color: #333; margin: 0; padding: 0;">
+          <ul style="font-size: 24px; line-height: 1.8; color: #333333; margin: 0; padding: 0; font-family: Arial, sans-serif;">
             ${slide.bullets.map(bullet => `
-              <li style="margin-bottom: 20px; list-style: none; position: relative; padding-left: 30px;">
-                <span style="position: absolute; left: 0; top: 0; color: #3b82f6; font-weight: bold;">•</span>
+              <li style="margin-bottom: 20px; list-style: none; position: relative; padding-left: 30px; font-family: Arial, sans-serif;">
+                <span style="position: absolute; left: 0; top: 0; color: #3b82f6; font-weight: bold; font-family: Arial, sans-serif;">•</span>
                 ${escapeHtml(bullet)}
               </li>
             `).join('')}
@@ -207,7 +207,25 @@ function VoiceToSlideGenerator({
             useCORS: true,
             allowTaint: true,
             backgroundColor: '#ffffff',
-            logging: false
+            logging: false,
+            ignoreElements: (element) => {
+              // Skip elements that might cause issues
+              return element.tagName === 'SCRIPT' || element.tagName === 'STYLE';
+            },
+            onclone: (clonedDoc) => {
+              // Remove any CSS that might contain unsupported color functions
+              const styles = clonedDoc.querySelectorAll('style, link[rel="stylesheet"]');
+              styles.forEach(style => {
+                if (style.tagName === 'STYLE') {
+                  const text = style.textContent || '';
+                  // Remove oklch, lch, lab color functions
+                  const cleanText = text.replace(/oklch\([^)]+\)/g, '#000000')
+                                       .replace(/lch\([^)]+\)/g, '#000000')
+                                       .replace(/lab\([^)]+\)/g, '#000000');
+                  style.textContent = cleanText;
+                }
+              });
+            }
           });
           
           if (i > 0) pdf.addPage();
