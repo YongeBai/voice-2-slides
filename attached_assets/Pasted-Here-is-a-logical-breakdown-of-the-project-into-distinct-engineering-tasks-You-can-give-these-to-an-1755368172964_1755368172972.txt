@@ -1,0 +1,51 @@
+Here is a logical breakdown of the project into distinct engineering tasks. You can give these to an AI coding assistant one by one to build the application incrementally.
+Phase 1: Setup & Frontend Scaffolding
+This phase focuses on creating the visual structure of the app without any backend logic.
+Task 1: Project Initialization
+Goal: Set up a new React project using Vite and integrate Tailwind CSS.
+Prompt: "Create a new React project named voice-to-slide using Vite. After it's created, follow the official guide to install and configure Tailwind CSS for the project."
+Task 2: Main App Component & State Management
+Goal: Create the main application shell that will control which view is visible to the user (input, processing, or presentation).
+Prompt: "In src/App.jsx, create the main component. It should manage a state variable called appState which can be one of three strings: 'input', 'processing', or 'presentation'. Also, manage a state called presentationData. Based on appState, conditionally render one of three new components: AudioInput, ProcessingView, or PresentationView. Pass setAppState and setPresentationData as props to AudioInput."
+Task 3: Create Placeholder Components
+Goal: Create the basic files for the three views.
+Prompt: "Create three new component files in the src/components/ directory: AudioInput.jsx, ProcessingView.jsx, and PresentationView.jsx. For now, just have each one render a simple div with its name inside."
+
+Phase 2: Frontend Functionality
+This phase makes the user-facing parts of the app interactive.
+Task 4: Build the Audio Input Component
+Goal: Implement the UI and logic for uploading or recording audio.
+Prompt: "Build the AudioInput.jsx component. It should have a clean UI with two options: 'Upload File' (using an <input type="file"> element) and 'Record Audio'. For the recording option, add 'Record', 'Stop', and 'Reset' buttons. Use the MediaRecorder API to handle the recording and save the audio as a Blob in state."
+Task 5: Build the Presentation View
+Goal: Create the component that displays the final slide deck.
+Prompt: "Build the PresentationView.jsx component. It will receive presentationData as a prop. It should manage a state for the currentSlideIndex. Display the title and bullets for the current slide. Add 'Previous' and 'Next' buttons to navigate through the slides. Below the slide, display the speakerNotes for the current slide."
+Task 6: Build the Processing View
+Goal: Create a simple loading screen.
+Prompt: "Build the ProcessingView.jsx component. It should display a loading spinner and a text message like 'Generating your presentation...'"
+
+Phase 3: Backend Server
+This phase sets up the server that will do the heavy lifting.
+Task 7: Basic Express Server Setup
+Goal: Create a Node.js server that can receive file uploads.
+Prompt: "Create a new directory called backend. Inside, initialize a Node.js project and install express, cors, and multer. Create an index.js file that sets up a basic Express server. Add a POST /api/generate endpoint that uses multer to accept a single file upload with the field name audio."
+Task 8: Mock API Endpoint
+Goal: Make the backend return fake data so you can test the frontend integration.
+Prompt: "Modify the POST /api/generate endpoint in the backend. For now, when it receives a file, it should ignore the file and immediately return a 200 OK response with a hard-coded JSON object that matches the sample presentation data structure from the technical spec."
+
+Phase 4: Integration & Core Logic
+This is where the magic happens.
+Task 9: Connect Frontend to Backend
+Goal: Make the frontend call the backend when audio is submitted.
+Prompt: "In AudioInput.jsx, create a function that is called when the user submits their audio (either by uploading or stopping a recording). This function should use fetch to send the audio file or Blob to the http://localhost:3001/api/generate endpoint as multipart/form-data. When the data is sent, call setAppState('processing'). When the response is received, parse the JSON, call setPresentationData with the result, and then call setAppState('presentation')."
+Task 10: Implement the Real AI Logic
+Goal: Replace the mock backend logic with actual calls to the Gemini API.
+Prompt: "In the backend's /api/generate endpoint, remove the mock data. First, take the received audio and convert it to a base64 string. Then, make a fetch call to the Gemini API. The prompt should ask for a JSON object representing a slide deck based on the audio. You will need to use a multi-modal prompt with both text instructions and the base64-encoded audio data. Parse the JSON response from Gemini and send it back to the client. Remember to handle potential errors."
+
+Phase 5: Final Features & Polish
+Task 11: Implement PDF Export
+Goal: Allow users to download their presentation.
+Prompt: "In the frontend project, install the jspdf and html2canvas libraries. In PresentationView.jsx, add a 'Download PDF' button. When clicked, it should use html2canvas to capture an image of each slide element, then use jspdf to add those images to a PDF, one per page, and trigger a download."
+Task 12: UI Polish and Error Handling
+Goal: Make the app look good and handle problems gracefully.
+Prompt: "Review the entire application's styling using Tailwind CSS to ensure it is clean, modern, and responsive. Add error handling: if the fetch call to the backend fails, catch the error, and set the app state back to 'input' with an error message displayed to the user."
+

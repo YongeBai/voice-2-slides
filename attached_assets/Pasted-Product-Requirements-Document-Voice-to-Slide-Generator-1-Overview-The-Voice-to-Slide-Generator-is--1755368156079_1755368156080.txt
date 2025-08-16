@@ -1,0 +1,55 @@
+Product Requirements Document: Voice-to-Slide Generator
+1. Overview
+The Voice-to-Slide Generator is a web application that transforms a short, spoken monologue (up to 3 minutes) into a polished, multi-slide presentation. It is designed for students, professionals, and anyone who needs to create presentations quickly by simply articulating their ideas. The tool handles the transcription, content structuring, and basic design, delivering a ready-to-use deck in both HTML and PDF formats.
+2. Target Audience & User Persona
+Persona: Alex, a startup founder preparing for a last-minute pitch.
+Problem: Alex has a clear vision for the pitch but lacks the time to manually create slides, structure the content, and write speaker notes.
+Goal: To record the core ideas of the pitch and instantly receive a well-structured draft presentation, allowing more time to be spent on refining the delivery rather than on slide creation.
+3. Functional Requirements (What it Does)
+3.1. Audio Input
+F1.1: Audio File Upload:
+The user must be able to upload a pre-recorded audio file.
+Supported formats: MP3, WAV, M4A.
+A maximum file size limit of 10MB (to correspond with the ~3 minute time limit).
+F1.2: In-Browser Audio Recording:
+The user must be able to record audio directly through their browser's microphone.
+The interface must include clear controls: Record, Stop, and Reset.
+The system must enforce a 3-minute (180-second) maximum recording time.
+A visual timer or indicator should display the elapsed recording time.
+3.2. AI-Powered Generation Process
+F2.1: Transcription: The system must accurately transcribe the user's spoken audio into text.
+F2.2: Content Analysis & Structuring:
+The transcribed text must be analyzed by an AI model to identify key themes, topics, and a logical narrative flow.
+The AI must structure the content into a coherent presentation format.
+F2.3: Slide Generation:
+The system must generate a minimum of 5 slides.
+Each slide must contain a concise Title and 3-5 bullet points summarizing a key part of the narrative.
+The final slide should be a "Summary" or "Q&A" slide.
+F2.4: Speaker Notes Generation:
+For each content slide, the system must generate detailed speaker notes.
+These notes should be derived from the original transcript, providing a more elaborate script for the presenter to follow.
+3.3. Output & Export
+F3.1: HTML Presentation View:
+The generated slide deck must be immediately viewable in the browser as an interactive HTML presentation.
+The view must include simple navigation controls (Next and Previous arrows).
+Speaker notes for the current slide should be clearly visible below the slide itself.
+F3.2: PDF Export:
+The user must be able to download the complete presentation with a single click.
+The exported PDF should be formatted cleanly, with one slide per page and the corresponding speaker notes printed below it.
+4. UI/UX Requirements (How it Feels)
+UX1: Minimalist & Guided Interface: The user journey should be simple and linear. The interface should guide the user through three distinct steps: 1. Input Audio → 2. Generating → 3. View & Export.
+UX2: Clear State Management: The user must always know what is happening.
+Input: Clear options for "Upload File" or "Record Audio."
+Processing: Display a loading animation and informative text (e.g., "Transcribing your audio...", "Designing your slides..."). This manages expectations during the generation process.
+Output: The final presentation should be the primary focus of the screen.
+UX3: Single-Page Application (SPA): The entire experience should occur on a single page to feel fast and seamless, without jarring page reloads.
+5. Non-Functional Requirements (How it Performs)
+NF1: Performance: The end-to-end process (from audio submission to slide view) should take no more than 60 seconds for a 3-minute audio clip.
+NF2: Privacy: The application must have a clear privacy statement. All user-uploaded audio and generated content should be automatically deleted from the server after 24 hours to ensure user privacy.
+NF3: Technology (Suggested):
+Frontend: A modern JavaScript framework (React, Vue, or Svelte).
+Backend: A lightweight framework (e.g., Python with FastAPI or Node.js with Express) to handle file uploads and orchestrate API calls.
+APIs:
+Speech-to-Text API: For audio transcription.
+Generative Language Model API: For content analysis, slide generation, and speaker notes creation.
+

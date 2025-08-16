@@ -1,0 +1,52 @@
+Of course. Here is a high-level, comprehensive prompt you can use with an AI coding assistant like Replit.
+This prompt is designed to be a single instruction that contains all the necessary details from the product requirements and technical specifications to build the complete application.
+
+High-Level Prompt for Replit
+Build a full-stack web application called the "Voice-to-Slide Generator." The frontend should be a React SPA using Vite and styled with Tailwind CSS, and the backend should be a Node.js server using Express.
+The application allows a user to upload or record audio and get back a presentation slide deck. The user flow has three stages: Input, Processing, and Presentation.
+1. Frontend (React)
+App.jsx:
+Manage the application's state to switch between three views: 'input', 'processing', and 'presentation'.
+Conditionally render the components for each view.
+AudioInput.jsx (Input View):
+Provide two options: an <input type="file"> for audio uploads (accepting MP3, WAV, M4A) and a recording section.
+The recording section should use the MediaRecorder API and have "Record," "Stop," and "Reset" buttons, with a visible timer capped at 3 minutes.
+When audio is submitted, send it as multipart/form-data to the backend and switch the app state to 'processing'.
+ProcessingView.jsx (Processing View):
+Display a loading animation and text like "Analyzing your ideas..." while waiting for the backend.
+PresentationView.jsx (Presentation View):
+Receive the generated presentation data (a JSON object) from the App component.
+Display one slide at a time, showing its title and bullet points.
+Include "Previous" and "Next" buttons for navigation.
+Display the detailed speaker notes for the current slide in a separate area below the slide.
+Include a "Download PDF" button. When clicked, use the jspdf and html2canvas libraries to convert the slides and notes into a downloadable PDF.
+2. Backend (Node.js/Express)
+Create a single API endpoint: POST /api/generate.
+Use the multer middleware to handle the audio file upload.
+The endpoint will orchestrate the AI generation process.
+3. AI Generation Logic (inside the /api/generate endpoint)
+Take the user's audio file.
+Make a single call to the Gemini API with a multimodal prompt. The prompt will include both the audio file and a set of text instructions.
+The text instructions should be a detailed prompt asking the model to act as a presentation expert, transcribe the audio, and then generate a slide deck in a specific JSON format.
+Use this exact prompt structure for the Gemini API call:
+Plaintext
+You are an expert presentation creator. Your task is to analyze the provided audio, transcribe it, and generate a JSON object for a slide presentation based on the content.
+
+The JSON object must follow this structure exactly:
+- It must have a single root key named "slides".
+- The value of "slides" must be an array of slide objects.
+- Each slide object must have three keys:
+  1. "title": a concise string for the slide title.
+  2. "bullets": an array of 3-5 short strings.
+  3. "speakerNotes": a longer string containing a detailed script for the presenter.
+
+The presentation must contain a minimum of 5 slides, including an introduction, several key points, and a final "Summary & Q&A" slide. Ensure the content flows logically.
+
+Generate only the raw JSON object and nothing else.
+
+
+
+
+After receiving the JSON response from the Gemini API, parse it and send it back to the frontend.
+Please build the entire application, including all necessary components, server setup, and API logic. Ensure the UI is clean, modern, and responsive.
+

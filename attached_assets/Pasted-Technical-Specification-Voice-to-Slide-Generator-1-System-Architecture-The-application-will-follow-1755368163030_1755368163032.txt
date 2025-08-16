@@ -1,0 +1,110 @@
+Technical Specification: Voice-to-Slide Generator
+1. System Architecture
+The application will follow a client-server architecture.
+Frontend (Client): A Single-Page Application (SPA) responsible for all user interactions, including audio recording/upload, displaying the generation status, and rendering the final presentation.
+Backend (Server): A lightweight API server that orchestrates the workflow by receiving the audio, calling external AI services, and returning the structured presentation data to the client.
+External Services: Third-party APIs for speech-to-text transcription and content generation.
+High-Level Data Flow:
+Client: User uploads or records audio. The audio data is sent to the Backend via a POST request.
+Backend: Receives the audio file.
+Backend -> Speech-to-Text API: The audio file is sent for transcription.
+Speech-to-Text API -> Backend: The transcribed text is returned.
+Backend -> Generative LLM API: The transcript is sent with a carefully crafted prompt asking for a slide deck in JSON format.
+Generative LLM API -> Backend: The structured JSON data (titles, bullet points, speaker notes) is returned.
+Backend -> Client: The final JSON is sent back to the client.
+Client: Parses the JSON and dynamically renders the HTML slide deck.
+2. Frontend Specification
+Framework: React (using Vite for a fast development environment).
+Styling: Tailwind CSS for rapid, utility-first styling.
+Audio Recording: The browser's native MediaRecorder API will be used to capture microphone input. This avoids external dependencies and is supported by all modern browsers.
+PDF Generation: Client-side generation using jspdf and html2canvas. The flow will be:
+Use html2canvas to capture a DOM element for each slide as an image.
+Use jspdf to add each captured image to a new page in a PDF document.
+Trigger a download of the generated PDF.
+Key Components:
+AudioInput.jsx:
+Contains UI for two modes: file upload (<input type="file">) and direct recording.
+Manages recording state (idle, recording, stopped).
+On submission, sends the audio data (as a Blob or File object) to the backend API.
+ProcessingView.jsx:
+Displayed after audio is submitted.
+Shows a loading spinner and dynamic status messages (e.g., "Transcribing...", "Generating slides...").
+PresentationView.jsx:
+Receives the final presentation JSON as a prop.
+Maps over the slides array to render each slide dynamically.
+Manages the current slide index in its state.
+Includes "Next" and "Previous" buttons to update the current slide.
+Displays the speaker notes for the active slide.
+Contains the "Download PDF" button that triggers the PDF generation logic.
+3. Backend Specification
+Framework: Node.js with Express.js.
+Middleware: multer for handling multipart/form-data file uploads. cors to allow requests from the frontend.
+API Endpoint:
+POST /api/generate
+Request: multipart/form-data containing one audio file under the field name audio.
+Response (Success): 200 OK with a JSON body containing the presentation data (see Data Models below).
+Response (Error): 400 Bad Request for invalid input, 500 Internal Server Error for API failures.
+Backend Logic Flow (/api/generate):
+Receive the audio file using multer.
+Call the Speech-to-Text API with the audio data. Use an SDK (e.g., @google-cloud/speech) or a direct fetch call.
+Await the transcription result.
+Construct a prompt for the Generative Language Model API.
+Call the LLM API, ensuring the configuration requests a JSON response.
+Parse the LLM's JSON output. Add error handling for malformed JSON.
+Send the parsed JSON object back to the client.
+4. External APIs & Prompt Engineering
+Speech-to-Text API: Google Cloud Speech-to-Text. It offers high accuracy and good language support.
+Generative Language Model API: Google's Gemini API. It can follow complex instructions and generate structured JSON output reliably.
+Sample Prompt for Gemini API:
+This is the most critical part of the "magic." The prompt must be engineered to be reliable.
+You are an expert presentation creator. Based on the following transcript, generate a JSON object for a slide presentation.
+
+The JSON object must have a single key "slides", which is an array of slide objects.
+Each slide object must have three keys: "title" (a string), "bullets" (an array of strings), and "speakerNotes" (a string).
+The presentation must have at least 5 slides.
+The content should be structured logically with an introduction, key points, and a conclusion.
+The final slide's title should be "Summary & Q&A".
+
+Here is the transcript:
+"""
+[Insert the full transcribed text from the Speech-to-Text API here]
+"""
+
+Generate only the JSON object and nothing else.
+
+5. Data Models
+Presentation JSON Structure (Backend to Frontend)
+This is the contract between the backend and frontend.
+{
+  "slides": [
+    {
+      "title": "The Core Idea: An Introduction",
+      "bullets": [
+        "Briefly state the main problem.",
+        "Introduce the proposed solution.",
+        "Outline what the presentation will cover."
+      ],
+      "speakerNotes": "Good morning everyone. Today we're going to talk about a significant challenge facing our industry and a unique solution we've developed to address it. We'll start with the problem, then dive into our solution, and finally look at the potential impact."
+    },
+    {
+      "title": "Understanding the Problem",
+      "bullets": [
+        "Key statistic #1 that highlights the issue.",
+        "Who is most affected by this problem?",
+        "Current ineffective solutions."
+      ],
+      "speakerNotes": "To fully appreciate the solution, we first need to understand the scale of the problem. As you can see from this statistic, the impact is substantial. The primary group affected are small business owners, who currently rely on outdated and inefficient methods."
+    },
+    {
+      "title": "Summary & Q&A",
+      "bullets": [
+        "Recap of the problem.",
+        "Recap of the solution.",
+        "Call to action or next steps."
+      ],
+      "speakerNotes": "To summarize, we've identified a critical problem and developed a powerful, scalable solution. Our next step is to secure pilot partners. Thank you for your time, and I'm now happy to answer any questions you may have."
+    }
+  ]
+}
+
+
