@@ -35,7 +35,7 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
         } else if ((containerRef.current as any).msRequestFullscreen) {
           await (containerRef.current as any).msRequestFullscreen()
         }
-        setIsFullscreen(true)
+        // Don't set state here, let the event listener handle it
       } else {
         if (document.exitFullscreen) {
           await document.exitFullscreen()
@@ -46,7 +46,7 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
         } else if ((document as any).msExitFullscreen) {
           await (document as any).msExitFullscreen()
         }
-        setIsFullscreen(false)
+        // Don't set state here, let the event listener handle it
       }
     } catch (error) {
       console.error('Error toggling fullscreen:', error)
@@ -62,20 +62,39 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
     setIsFullscreen(isFullscreenNow)
   }
 
-  // Add event listeners for fullscreen changes
+  // Add event listeners for fullscreen changes and keyboard navigation
   useEffect(() => {
     document.addEventListener('fullscreenchange', handleFullscreenChange)
     document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
     document.addEventListener('mozfullscreenchange', handleFullscreenChange)
     document.addEventListener('msfullscreenchange', handleFullscreenChange)
     
+    // Add keyboard navigation for fullscreen mode
+    const handleKeyPress = (event: KeyboardEvent) => {
+      if (isFullscreen) {
+        if (event.key === 'ArrowLeft' && currentSlide > 0) {
+          event.preventDefault()
+          onSlideChange(currentSlide - 1)
+        } else if (event.key === 'ArrowRight' && currentSlide < slides.length - 1) {
+          event.preventDefault()
+          onSlideChange(currentSlide + 1)
+        } else if (event.key === 'Escape') {
+          event.preventDefault()
+          // Let the browser handle this naturally
+        }
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyPress)
+    
     return () => {
       document.removeEventListener('fullscreenchange', handleFullscreenChange)
       document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
       document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
       document.removeEventListener('msfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('keydown', handleKeyPress)
     }
-  }, [])
+  }, [isFullscreen, currentSlide, slides.length, onSlideChange])
 
   if (!slide) return null
 
@@ -137,7 +156,10 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => onSlideChange(Math.max(0, currentSlide - 1))}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onSlideChange(Math.max(0, currentSlide - 1))
+                }}
                 disabled={currentSlide === 0}
                 data-testid="button-previous-slide"
               >
@@ -146,7 +168,10 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => onSlideChange(Math.min(slides.length - 1, currentSlide + 1))}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onSlideChange(Math.min(slides.length - 1, currentSlide + 1))
+                }}
                 disabled={currentSlide === slides.length - 1}
                 data-testid="button-next-slide"
               >
