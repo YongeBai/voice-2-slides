@@ -8,9 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Mic, Upload, Download, RotateCcw, FileText, Clock, Sparkles, Save, Home } from "lucide-react";
-import { AudioRecorder } from "@/components/AudioRecorder";
+import { AudioInputModal } from "@/components/AudioInputModal";
 import { SlideViewer } from "@/components/SlideViewer";
 import { ProcessingAnimation } from "@/components/ProcessingAnimation";
 import SavedPresentations from "./components/SavedPresentations.tsx";
@@ -27,41 +26,27 @@ interface Slide {
 
 function VoiceToSlideGenerator() {
   const [currentStep, setCurrentStep] = useState<Step>("input");
-  const [audioFile, setAudioFile] = useState<File | null>(null);
-  const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
+  const [audioData, setAudioData] = useState<File | Blob | null>(null);
+  const [showAudioModal, setShowAudioModal] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(0);
   const [processingStage, setProcessingStage] = useState("");
   const [slides, setSlides] = useState<Slide[]>([]);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [savedPresentation, setSavedPresentation] = useState<PresentationRecord | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setAudioFile(file);
-      setRecordedBlob(null);
-    }
-  };
-
-  const handleRecordingComplete = (blob: Blob) => {
-    setRecordedBlob(blob);
-    setAudioFile(null);
-  };
-
-  const handleGenerate = async () => {
+  const handleAudioReady = (audio: File | Blob) => {
+    setAudioData(audio);
     setCurrentStep("processing");
+    handleGenerate(audio);
+  };
+
+  const handleGenerate = async (audioToProcess: File | Blob) => {
     setProcessingProgress(0);
 
     try {
       // Create form data
       const formData = new FormData();
-      const audioToProcess = audioFile || recordedBlob;
-      
-      if (!audioToProcess) {
-        throw new Error('No audio file provided');
-      }
 
       if (audioToProcess instanceof File) {
         formData.append('audio', audioToProcess);
@@ -125,16 +110,12 @@ function VoiceToSlideGenerator() {
 
   const handleReset = () => {
     setCurrentStep("input");
-    setAudioFile(null);
-    setRecordedBlob(null);
+    setAudioData(null);
     setProcessingProgress(0);
     setProcessingStage("");
     setSlides([]);
     setCurrentSlide(0);
     setSavedPresentation(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
   };
 
   const handleExportPDF = async () => {
@@ -345,70 +326,33 @@ function VoiceToSlideGenerator() {
               <CardHeader className="text-center">
                 <CardTitle className="text-2xl">Share Your Ideas</CardTitle>
                 <CardDescription className="text-lg">
-                  Upload an audio file or record directly in your browser (up to 3 minutes)
+                  Transform your spoken ideas into polished presentations
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-8">
-                {/* File Upload */}
-                <div className="space-y-4">
-                  <h3 className="text-lg font-semibold flex items-center gap-2">
-                    <Upload className="w-5 h-5" />
-                    Upload Audio File
-                  </h3>
-                  <div className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-primary/50 transition-colors">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".mp3,.wav,.m4a"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                      data-testid="file-input"
-                    />
-                    <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="mb-4" data-testid="button-choose-file">
-                      <Upload className="w-4 h-4 mr-2" />
-                      Choose File
-                    </Button>
-                    <p className="text-sm text-muted-foreground">Supported formats: MP3, WAV, M4A (max 10MB)</p>
-                    {audioFile && (
-                      <div className="mt-4 p-3 bg-muted rounded-lg" data-testid="uploaded-file-info">
-                        <p className="text-sm font-medium" data-testid="file-name">{audioFile.name}</p>
-                        <p className="text-xs text-muted-foreground" data-testid="file-size">{(audioFile.size / 1024 / 1024).toFixed(2)} MB</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4">
-                  <Separator className="flex-1" />
-                  <span className="text-sm text-muted-foreground">OR</span>
-                  <Separator className="flex-1" />
-                </div>
-
-                {/* Audio Recorder */}
-                <div className="space-y-4">
-                  <h3 className="text-lg font-semibold flex items-center gap-2">
-                    <Mic className="w-5 h-5" />
-                    Record Audio
-                  </h3>
-                  <AudioRecorder onRecordingComplete={handleRecordingComplete} />
-                </div>
-
-                {/* Generate Button */}
-                <div className="pt-6">
+                <div className="text-center">
                   <Button
-                    onClick={handleGenerate}
-                    disabled={!audioFile && !recordedBlob}
-                    className="w-full h-12 text-lg"
+                    onClick={() => setShowAudioModal(true)}
+                    className="h-12 text-lg px-8"
                     size="lg"
-                    data-testid="button-generate"
+                    data-testid="button-add-audio"
                   >
-                    <Sparkles className="w-5 h-5 mr-2" />
-                    Generate Presentation
+                    <Mic className="w-5 h-5 mr-2" />
+                    Add Audio
                   </Button>
+                  <p className="text-sm text-muted-foreground mt-4">
+                    Upload a file or record directly (up to 3 minutes)
+                  </p>
                 </div>
               </CardContent>
             </Card>
           )}
+
+          <AudioInputModal
+            open={showAudioModal}
+            onOpenChange={setShowAudioModal}
+            onAudioReady={handleAudioReady}
+          />
 
           {currentStep === "processing" && (
             <Card className="border-border">
