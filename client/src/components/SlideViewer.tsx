@@ -1,0 +1,137 @@
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { ChevronLeft, ChevronRight, FileText, ExternalLink } from "lucide-react"
+
+interface Slide {
+  title: string
+  bullets: string[]
+  speakerNotes: string
+}
+
+interface SlideViewerProps {
+  slides: Slide[]
+  currentSlide: number
+  onSlideChange: (index: number) => void
+  onExportToGoogleSlides?: () => void
+}
+
+export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoogleSlides }: SlideViewerProps) {
+  const slide = slides[currentSlide]
+
+  if (!slide) return null
+
+  return (
+    <div className="flex h-[600px] border border-border rounded-lg overflow-hidden bg-card">
+      {/* Left Sidebar - Slide Thumbnails */}
+      <div className="w-64 border-r border-border bg-muted/30 flex flex-col">
+        <div className="p-4 border-b border-border">
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold text-sm">Slides</h3>
+            <Badge variant="outline" className="text-xs" data-testid="slide-count">
+              {slides.length}
+            </Badge>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-2 space-y-2">
+          {slides.map((slideItem, index) => (
+            <button
+              key={index}
+              onClick={() => onSlideChange(index)}
+              className={`w-full p-2 rounded-md border transition-all hover:shadow-sm ${
+                index === currentSlide
+                  ? "border-primary bg-primary/10 shadow-sm"
+                  : "border-border bg-background hover:border-muted-foreground"
+              }`}
+              data-testid={`slide-thumbnail-${index}`}
+            >
+              {/* Slide Thumbnail */}
+              <div className="aspect-video bg-background border border-border rounded text-xs p-2 mb-2">
+                <div className="font-medium truncate mb-1">{slideItem.title}</div>
+                <div className="space-y-0.5">
+                  {slideItem.bullets.slice(0, 3).map((bullet, bulletIndex) => (
+                    <div key={bulletIndex} className="flex items-start gap-1">
+                      <div className="w-1 h-1 rounded-full bg-muted-foreground mt-1.5 flex-shrink-0" />
+                      <span className="text-muted-foreground truncate text-xs">{bullet}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="text-xs text-center text-muted-foreground">{index + 1}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col">
+        {/* Toolbar */}
+        <div className="p-4 border-b border-border bg-background/50">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onSlideChange(Math.max(0, currentSlide - 1))}
+                disabled={currentSlide === 0}
+                data-testid="button-previous-slide"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onSlideChange(Math.min(slides.length - 1, currentSlide + 1))}
+                disabled={currentSlide === slides.length - 1}
+                data-testid="button-next-slide"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+              <Badge variant="outline" className="ml-2" data-testid="slide-indicator">
+                {currentSlide + 1} / {slides.length}
+              </Badge>
+            </div>
+
+            {onExportToGoogleSlides && (
+              <Button onClick={onExportToGoogleSlides} variant="outline" size="sm" data-testid="button-export-google-slides">
+                <ExternalLink className="w-4 h-4 mr-2" />
+                Export to Google Slides
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Main Slide Display */}
+        <div className="flex-1 p-8 overflow-auto">
+          <div className="max-w-4xl mx-auto">
+            <div className="aspect-video bg-white border border-border rounded-lg shadow-sm p-12 flex flex-col justify-center">
+              <h1 className="text-4xl font-bold text-center mb-12 text-gray-900" data-testid={`slide-title-${currentSlide}`}>
+                {slide.title}
+              </h1>
+              <ul className="space-y-6 text-xl">
+                {slide.bullets.map((bullet, index) => (
+                  <li key={index} className="flex items-start gap-4" data-testid={`slide-bullet-${currentSlide}-${index}`}>
+                    <div className="w-3 h-3 rounded-full bg-blue-600 mt-2 flex-shrink-0" />
+                    <span className="text-gray-800 leading-relaxed">{bullet}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* Speaker Notes Panel */}
+        <div className="border-t border-border bg-muted/30 p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <FileText className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm font-medium">Speaker Notes</span>
+          </div>
+          <p className="text-sm text-muted-foreground leading-relaxed" data-testid={`speaker-notes-${currentSlide}`}>
+            {slide.speakerNotes}
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
