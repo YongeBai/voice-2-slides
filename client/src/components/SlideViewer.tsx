@@ -157,25 +157,31 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
                 variant="outline"
                 size="sm"
                 onClick={(e) => {
+                  e.preventDefault()
                   e.stopPropagation()
+                  console.log('Previous button clicked, current slide:', currentSlide)
                   onSlideChange(Math.max(0, currentSlide - 1))
                 }}
                 disabled={currentSlide === 0}
                 data-testid="button-previous-slide"
               >
                 <ChevronLeft className="w-4 h-4" />
+                {isFullscreen && <span className="ml-1 text-xs">Prev</span>}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={(e) => {
+                  e.preventDefault()
                   e.stopPropagation()
+                  console.log('Next button clicked, current slide:', currentSlide)
                   onSlideChange(Math.min(slides.length - 1, currentSlide + 1))
                 }}
                 disabled={currentSlide === slides.length - 1}
                 data-testid="button-next-slide"
               >
                 <ChevronRight className="w-4 h-4" />
+                {isFullscreen && <span className="ml-1 text-xs">Next</span>}
               </Button>
               <Badge variant="outline" className="ml-2" data-testid="slide-indicator">
                 {currentSlide + 1} / {slides.length}
