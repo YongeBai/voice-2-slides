@@ -25,6 +25,10 @@ function App() {
     setError(null);
   };
 
+  const setPresentationRecord = (record: PresentationRecord | null) => {
+    setCurrentPresentationRecord(record);
+  };
+
   const viewSavedPresentation = (record: PresentationRecord) => {
     setCurrentPresentationRecord(record);
     setPresentationData({ slides: Array.isArray(record.slides) ? record.slides : [] });
@@ -147,6 +151,7 @@ function App() {
               <AudioInput 
                 setAppState={setAppState} 
                 setPresentationData={setPresentationData}
+                setPresentationRecord={setPresentationRecord}
                 setError={setError}
               />
             )}

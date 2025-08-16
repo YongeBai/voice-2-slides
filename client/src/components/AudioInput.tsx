@@ -1,14 +1,15 @@
 import { useState, useRef, useCallback } from "react";
 import { Upload, Mic, Play, Square, RotateCcw, ArrowRight } from "lucide-react";
-import { Presentation } from "@shared/schema";
+import { Presentation, PresentationRecord } from "@shared/schema";
 
 interface AudioInputProps {
   setAppState: (state: 'input' | 'processing' | 'presentation') => void;
   setPresentationData: (data: Presentation) => void;
+  setPresentationRecord: (record: PresentationRecord | null) => void;
   setError: (error: string | null) => void;
 }
 
-export default function AudioInput({ setAppState, setPresentationData, setError }: AudioInputProps) {
+export default function AudioInput({ setAppState, setPresentationData, setPresentationRecord, setError }: AudioInputProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
@@ -120,7 +121,26 @@ export default function AudioInput({ setAppState, setPresentationData, setError 
       }
 
       const presentationData = await response.json();
-      setPresentationData(presentationData);
+      
+      // Extract the presentation record info and the slides
+      const { id, title, createdAt, ...slidesData } = presentationData;
+      
+      if (id && title && createdAt) {
+        // We have a saved presentation record
+        setPresentationRecord({
+          id,
+          title,
+          createdAt,
+          updatedAt: createdAt,
+          slides: slidesData.slides
+        });
+        setPresentationData({ slides: slidesData.slides });
+      } else {
+        // Legacy response format - just slides
+        setPresentationData(presentationData);
+        setPresentationRecord(null);
+      }
+      
       setAppState('presentation');
     } catch (error) {
       console.error('Error generating slides:', error);
