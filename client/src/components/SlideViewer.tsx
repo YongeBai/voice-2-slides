@@ -153,36 +153,42 @@ export function SlideViewer({ slides, currentSlide, onSlideChange, onExportToGoo
         <div className="p-4 border-b border-border bg-background/50">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
+              <div
+                className={`inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-3 select-none ${
+                  currentSlide === 0 ? 'opacity-50' : 'cursor-pointer hover:bg-accent'
+                }`}
+                onPointerDown={(e) => {
                   e.preventDefault()
                   e.stopPropagation()
-                  console.log('Previous button clicked, current slide:', currentSlide)
-                  onSlideChange(Math.max(0, currentSlide - 1))
+                  if (currentSlide > 0) {
+                    console.log('Previous button clicked, moving from slide:', currentSlide, 'to:', currentSlide - 1)
+                    onSlideChange(currentSlide - 1)
+                  }
                 }}
-                disabled={currentSlide === 0}
+                style={{ userSelect: 'none', touchAction: 'manipulation' }}
                 data-testid="button-previous-slide"
               >
                 <ChevronLeft className="w-4 h-4" />
                 {isFullscreen && <span className="ml-1 text-xs">Prev</span>}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
+              </div>
+              <div
+                className={`inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-3 select-none ${
+                  currentSlide === slides.length - 1 ? 'opacity-50' : 'cursor-pointer hover:bg-accent'
+                }`}
+                onPointerDown={(e) => {
                   e.preventDefault()
                   e.stopPropagation()
-                  console.log('Next button clicked, current slide:', currentSlide)
-                  onSlideChange(Math.min(slides.length - 1, currentSlide + 1))
+                  if (currentSlide < slides.length - 1) {
+                    console.log('Next button clicked, moving from slide:', currentSlide, 'to:', currentSlide + 1)
+                    onSlideChange(currentSlide + 1)
+                  }
                 }}
-                disabled={currentSlide === slides.length - 1}
+                style={{ userSelect: 'none', touchAction: 'manipulation' }}
                 data-testid="button-next-slide"
               >
                 <ChevronRight className="w-4 h-4" />
                 {isFullscreen && <span className="ml-1 text-xs">Next</span>}
-              </Button>
+              </div>
               <Badge variant="outline" className="ml-2" data-testid="slide-indicator">
                 {currentSlide + 1} / {slides.length}
               </Badge>
