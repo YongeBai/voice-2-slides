@@ -3,22 +3,18 @@ import { Slide } from '@shared/schema';
 
 // Get the correct domain for Replit
 const getRedirectUri = () => {
-  // Try different environment variables that Replit might use
-  const replitDomain = process.env.REPLIT_DEV_DOMAIN || 
-                      process.env.REPL_SLUG || 
-                      process.env.REPL_OWNER;
+  // Use REPLIT_DEV_DOMAIN as the primary source
+  const replitDomain = process.env.REPLIT_DEV_DOMAIN;
   
   if (replitDomain) {
-    // If it's already a full URL, use it
-    if (replitDomain.startsWith('http')) {
-      return `${replitDomain}/auth/google/callback`;
-    }
-    // Otherwise construct it
-    return `https://${replitDomain}/auth/google/callback`;
+    // REPLIT_DEV_DOMAIN is just the domain, not a full URL
+    const redirectUri = `https://${replitDomain}/auth/google/callback`;
+    console.log('Using Replit domain redirect URI:', redirectUri);
+    return redirectUri;
   }
   
-  console.log('No Replit domain found, using localhost fallback');
-  console.log('Available env vars:', Object.keys(process.env).filter(key => key.includes('REPL')));
+  console.log('No REPLIT_DEV_DOMAIN found, using localhost fallback');
+  console.log('Available REPL env vars:', Object.keys(process.env).filter(key => key.includes('REPL')));
   
   // Fallback for local development
   return 'http://localhost:5000/auth/google/callback';
@@ -60,8 +56,20 @@ export function getAuthUrl(baseUrl?: string) {
   });
 }
 
-export async function exchangeCodeForTokens(code: string) {
-  const { tokens } = await oauth2Client.getToken(code);
+export async function exchangeCodeForTokens(code: string, baseUrl?: string) {
+  // Use the same client configuration as the auth URL generation
+  let clientToUse = oauth2Client;
+  
+  if (baseUrl) {
+    const dynamicRedirectUri = `${baseUrl}/auth/google/callback`;
+    clientToUse = new google.auth.OAuth2(
+      process.env.GOOGLE_CLIENT_ID,
+      process.env.GOOGLE_CLIENT_SECRET,
+      dynamicRedirectUri
+    );
+  }
+  
+  const { tokens } = await clientToUse.getToken(code);
   return tokens;
 }
 

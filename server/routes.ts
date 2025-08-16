@@ -125,9 +125,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const host = req.get('host');
     const currentUrl = `${protocol}://${host}`;
     
+    // Get the correct Replit domain redirect URI
+    const replitDomain = process.env.REPLIT_DEV_DOMAIN;
+    const correctRedirectUri = replitDomain ? 
+      `https://${replitDomain}/auth/google/callback` : 
+      `${currentUrl}/auth/google/callback`;
+    
     res.json({
+      message: "OAuth Configuration Debug Info",
       currentDomain: currentUrl,
-      redirectUri: `${currentUrl}/auth/google/callback`,
+      requestRedirectUri: `${currentUrl}/auth/google/callback`,
+      correctRedirectUri: correctRedirectUri,
+      configureInGoogleConsole: correctRedirectUri,
       environmentVars: {
         REPLIT_DEV_DOMAIN: process.env.REPLIT_DEV_DOMAIN,
         REPL_SLUG: process.env.REPL_SLUG,
@@ -138,6 +147,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         host: req.get('host'),
         'x-forwarded-proto': req.get('x-forwarded-proto'),
         'x-replit-user-id': req.get('x-replit-user-id')
+      },
+      instructions: {
+        step1: "Copy the 'correctRedirectUri' value above",
+        step2: "Go to Google Cloud Console > APIs & Services > Credentials",
+        step3: "Edit your OAuth 2.0 Client ID",
+        step4: "Add the correctRedirectUri to 'Authorized redirect URIs'",
+        step5: "Save and try the export again"
       }
     });
   });
@@ -171,8 +187,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).send('Missing authorization code');
       }
 
+      const protocol = req.get('x-forwarded-proto') || req.protocol;
+      const host = req.get('host');
+      const baseUrl = `${protocol}://${host}`;
+      
       console.log('Exchanging code for tokens...');
-      const tokens = await exchangeCodeForTokens(code);
+      const tokens = await exchangeCodeForTokens(code, baseUrl);
       console.log('Successfully got tokens');
       
       // Store tokens in session or return them to client
