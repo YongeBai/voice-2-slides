@@ -45,50 +45,63 @@ export default function SavedPresentations({ onViewPresentation }: SavedPresenta
 
   const exportToGoogleSlides = async (presentation: PresentationRecord) => {
     try {
-      // Create a simple presentation script that can be copy-pasted into Google Apps Script
-      const slidesData = Array.isArray(presentation.slides) ? presentation.slides : [];
-      const script = `
-// Copy this script into Google Apps Script and run it to create your presentation in Google Slides
-function createPresentation() {
-  var presentation = SlidesApp.create('${presentation.title}');
-  var slides = presentation.getSlides();
-  
-  // Remove the default slide
-  slides[0].remove();
-  
-  ${slidesData.map((slide: any, index: number) => `
-  // Slide ${index + 1}: ${slide.title}
-  var slide${index + 1} = presentation.appendSlide(SlidesApp.PredefinedLayout.TITLE_AND_BODY);
-  var titleShape${index + 1} = slide${index + 1}.getPageElements()[0].asShape();
-  titleShape${index + 1}.getText().setText('${slide.title.replace(/'/g, "\\'")}');
-  
-  var bodyShape${index + 1} = slide${index + 1}.getPageElements()[1].asShape();
-  var bodyText${index + 1} = '${Array.isArray(slide.bullets) ? slide.bullets.join('\\n• ') : ''}';
-  bodyShape${index + 1}.getText().setText('• ' + bodyText${index + 1});
-  
-  // Speaker notes
-  slide${index + 1}.getNotesPage().getSpeakerNotesShape().getText().setText('${slide.speakerNotes?.replace(/'/g, "\\'")}');
-  `).join('')}
-  
-  Logger.log('Presentation created: ' + presentation.getUrl());
-  return presentation.getUrl();
-}`;
-
-      // Create a blob and download it
-      const blob = new Blob([script], { type: 'text/plain' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${presentation.title.replace(/[^a-zA-Z0-9]/g, '_')}_google_slides_script.gs`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      alert('Google Apps Script file downloaded! Open Google Apps Script (script.google.com), create a new project, paste the script, and run the createPresentation function.');
+      // Check if we have an access token from URL (after OAuth)
+      const urlParams = new URLSearchParams(window.location.search);
+      let accessToken = urlParams.get('access_token');
+      
+      if (!accessToken) {
+        // Check localStorage for previously stored token
+        accessToken = localStorage.getItem('google_access_token');
+      }
+      
+      if (!accessToken) {
+        // Redirect to Google OAuth
+        window.location.href = '/auth/google';
+        return;
+      }
+      
+      // Store token for future use
+      localStorage.setItem('google_access_token', accessToken);
+      
+      // Remove token from URL for cleaner appearance
+      if (urlParams.has('access_token')) {
+        const newUrl = window.location.protocol + '//' + window.location.host + window.location.pathname;
+        window.history.replaceState({}, document.title, newUrl);
+      }
+      
+      // Call API to create Google Slides presentation
+      const response = await fetch('/api/create-google-slides', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          accessToken: accessToken,
+          presentationId: presentation.id,
+        }),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to create Google Slides presentation');
+      }
+      
+      const { url } = await response.json();
+      
+      // Open the Google Slides presentation in a new tab
+      window.open(url, '_blank');
+      
     } catch (error) {
       console.error('Error exporting to Google Slides:', error);
-      alert('Failed to export to Google Slides');
+      
+      // If authentication error, clear stored token and retry
+      if (error instanceof Error && error.message.includes('authentication')) {
+        localStorage.removeItem('google_access_token');
+        alert('Authentication expired. Please try again.');
+        window.location.href = '/auth/google';
+      } else {
+        alert(`Failed to export to Google Slides: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
   };
 

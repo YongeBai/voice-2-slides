@@ -4,6 +4,7 @@ import multer from "multer";
 import { generatePresentation } from "./services/gemini";
 import { presentationSchema, insertPresentationSchema } from "@shared/schema";
 import { storage } from "./storage";
+import { getAuthUrl, exchangeCodeForTokens, createGoogleSlidesPresentation } from "./services/googleSlides";
 
 interface MulterRequest extends Request {
   file?: Express.Multer.File;
@@ -115,6 +116,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error deleting presentation:', error);
       res.status(500).json({ message: 'Failed to delete presentation' });
+    }
+  });
+
+  // Google OAuth routes
+  app.get('/auth/google', (req, res) => {
+    const authUrl = getAuthUrl();
+    res.redirect(authUrl);
+  });
+
+  app.get('/auth/google/callback', async (req, res) => {
+    try {
+      const { code } = req.query;
+      if (!code || typeof code !== 'string') {
+        return res.status(400).send('Missing authorization code');
+      }
+
+      const tokens = await exchangeCodeForTokens(code);
+      
+      // Store tokens in session or return them to client
+      // For now, we'll redirect back with tokens in URL (not ideal for production)
+      const accessToken = tokens.access_token;
+      res.redirect(`/?access_token=${accessToken}`);
+    } catch (error) {
+      console.error('Error in Google OAuth callback:', error);
+      res.status(500).send('Authentication failed');
+    }
+  });
+
+  // Create Google Slides presentation
+  app.post('/api/create-google-slides', async (req, res) => {
+    try {
+      const { accessToken, presentationId } = req.body;
+      
+      if (!accessToken) {
+        return res.status(400).json({ message: 'Access token required' });
+      }
+
+      if (!presentationId) {
+        return res.status(400).json({ message: 'Presentation ID required' });
+      }
+
+      // Get presentation from database
+      const presentation = await storage.getPresentation(presentationId);
+      if (!presentation) {
+        return res.status(404).json({ message: 'Presentation not found' });
+      }
+
+      const slides = Array.isArray(presentation.slides) ? presentation.slides : [];
+      
+      // Create Google Slides presentation
+      const googleSlidesUrl = await createGoogleSlidesPresentation(
+        accessToken,
+        presentation.title,
+        slides
+      );
+
+      res.json({ url: googleSlidesUrl });
+    } catch (error) {
+      console.error('Error creating Google Slides presentation:', error);
+      res.status(500).json({ message: 'Failed to create Google Slides presentation' });
     }
   });
 
