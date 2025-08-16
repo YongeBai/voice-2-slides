@@ -166,7 +166,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Request protocol:', req.protocol);
       console.log('X-Forwarded-Proto:', req.get('x-forwarded-proto'));
       console.log('REPLIT_DEV_DOMAIN:', process.env.REPLIT_DEV_DOMAIN);
-      console.log('GOOGLE_CLIENT_ID:', process.env.GOOGLE_CLIENT_ID ? 'Set' : 'Missing');
+      console.log('GOOGLE_CLIENT_ID:', process.env.GOOGLE_CLIENT_ID ? `Set (${process.env.GOOGLE_CLIENT_ID.substring(0, 20)}...)` : 'Missing');
       console.log('GOOGLE_CLIENT_SECRET:', process.env.GOOGLE_CLIENT_SECRET ? 'Set' : 'Missing');
       
       // Get the current base URL dynamically
@@ -188,13 +188,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/auth/google/callback', async (req, res) => {
     try {
-      console.log('OAuth callback received');
-      console.log('Callback URL:', req.url);
-      console.log('Query params:', req.query);
+      console.log('=== OAuth callback received ===');
+      console.log('Full URL:', req.url);
+      console.log('Query params:', JSON.stringify(req.query, null, 2));
+      console.log('Headers:', JSON.stringify({
+        host: req.get('host'),
+        'x-forwarded-proto': req.get('x-forwarded-proto'),
+        'user-agent': req.get('user-agent'),
+        referer: req.get('referer')
+      }, null, 2));
       
-      const { code } = req.query;
+      const { code, error, error_description } = req.query;
+      
+      if (error) {
+        console.log('OAuth error received:', error, error_description);
+        return res.status(400).send(`OAuth error: ${error} - ${error_description}`);
+      }
+      
       if (!code || typeof code !== 'string') {
         console.log('Missing authorization code');
+        console.log('Available query params:', Object.keys(req.query));
         return res.status(400).send('Missing authorization code');
       }
 
