@@ -1,17 +1,19 @@
 import { useState } from "react";
-import { Presentation, Slide } from "@shared/schema";
-import { ChevronLeft, ChevronRight, Download, RotateCcw, MessageSquare, Grid3x3 } from "lucide-react";
+import { Presentation, Slide, PresentationRecord } from "@shared/schema";
+import { ChevronLeft, ChevronRight, Download, RotateCcw, MessageSquare, Grid3x3, ExternalLink } from "lucide-react";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 
 interface PresentationViewProps {
   presentationData: Presentation;
+  presentationRecord?: PresentationRecord | null;
   onStartOver: () => void;
 }
 
-export default function PresentationView({ presentationData, onStartOver }: PresentationViewProps) {
+export default function PresentationView({ presentationData, presentationRecord, onStartOver }: PresentationViewProps) {
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+  const [isExportingToGoogleSlides, setIsExportingToGoogleSlides] = useState(false);
 
   const slides = presentationData.slides;
   const currentSlide = slides[currentSlideIndex];
@@ -93,6 +95,60 @@ export default function PresentationView({ presentationData, onStartOver }: Pres
     }
   };
 
+  const exportToGoogleSlides = async () => {
+    try {
+      setIsExportingToGoogleSlides(true);
+      
+      const title = presentationRecord?.title || slides[0]?.title || 'Untitled Presentation';
+      
+      // Create a Google Apps Script that can be run to create the presentation
+      const script = `
+// Copy this script into Google Apps Script and run it to create your presentation in Google Slides
+function createPresentation() {
+  var presentation = SlidesApp.create('${title.replace(/'/g, "\\'")}');
+  var slides = presentation.getSlides();
+  
+  // Remove the default slide
+  slides[0].remove();
+  
+  ${slides.map((slide: Slide, index: number) => `
+  // Slide ${index + 1}: ${slide.title}
+  var slide${index + 1} = presentation.appendSlide(SlidesApp.PredefinedLayout.TITLE_AND_BODY);
+  var titleShape${index + 1} = slide${index + 1}.getPageElements()[0].asShape();
+  titleShape${index + 1}.getText().setText('${slide.title.replace(/'/g, "\\'")}');
+  
+  var bodyShape${index + 1} = slide${index + 1}.getPageElements()[1].asShape();
+  var bodyText${index + 1} = '${slide.bullets.join('\\n• ').replace(/'/g, "\\'")}';
+  bodyShape${index + 1}.getText().setText('• ' + bodyText${index + 1});
+  
+  // Speaker notes
+  slide${index + 1}.getNotesPage().getSpeakerNotesShape().getText().setText('${slide.speakerNotes.replace(/'/g, "\\'")}');
+  `).join('')}
+  
+  Logger.log('Presentation created: ' + presentation.getUrl());
+  return presentation.getUrl();
+}`;
+
+      // Create a blob and download it
+      const blob = new Blob([script], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${title.replace(/[^a-zA-Z0-9]/g, '_')}_google_slides_script.gs`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      alert('Google Apps Script file downloaded! Instructions:\\n\\n1. Go to script.google.com\\n2. Create a new project\\n3. Replace the default code with the downloaded script\\n4. Run the createPresentation function\\n5. Check the logs for your presentation URL');
+    } catch (error) {
+      console.error('Error exporting to Google Slides:', error);
+      alert('Failed to export to Google Slides');
+    } finally {
+      setIsExportingToGoogleSlides(false);
+    }
+  };
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Presentation Header */}
@@ -115,6 +171,15 @@ export default function PresentationView({ presentationData, onStartOver }: Pres
             >
               <Download className="w-4 h-4" />
               <span>{isGeneratingPDF ? 'Generating...' : 'Download PDF'}</span>
+            </button>
+            <button
+              onClick={exportToGoogleSlides}
+              disabled={isExportingToGoogleSlides}
+              className="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-colors font-medium flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              data-testid="button-export-google-slides"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>{isExportingToGoogleSlides ? 'Exporting...' : 'Export to Google Slides'}</span>
             </button>
             <button
               onClick={onStartOver}

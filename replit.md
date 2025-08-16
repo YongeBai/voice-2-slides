@@ -26,9 +26,9 @@ Preferred communication style: Simple, everyday language.
 - **Development Tools**: Vite integration for hot reloading and development server proxying
 
 ### Data Storage Solutions
-- **Database**: PostgreSQL with Drizzle ORM configured for potential future data persistence
-- **Current Implementation**: Stateless processing without persistent storage - all data flows through memory during request processing
-- **Session Management**: No user sessions required; each request is independent
+- **Database**: PostgreSQL with Drizzle ORM for persistent presentation storage
+- **Current Implementation**: Database-backed storage for all generated presentations with CRUD operations
+- **Session Management**: No user sessions required; presentations are stored and accessible to all users
 
 ### AI Integration Architecture
 - **Primary AI Service**: Google Gemini AI (gemini-2.5-flash model) for multimodal processing
@@ -39,14 +39,16 @@ Preferred communication style: Simple, everyday language.
 ### Data Flow Architecture
 1. **Audio Input**: Client captures/uploads audio → validates format and size
 2. **Processing**: Audio sent as base64 to backend → Gemini AI processes → structured JSON response
-3. **Validation**: Server validates AI response against schema → returns to client
+3. **Validation**: Server validates AI response against schema → saves to database → returns to client
 4. **Presentation**: Client renders slides with navigation and speaker notes
-5. **Export**: Client-side PDF generation from rendered HTML content
+5. **Export**: Client-side PDF generation and Google Slides script export
+6. **Storage**: All presentations saved to PostgreSQL database with CRUD API endpoints
 
 ### Component Architecture
 - **AudioInput**: Handles both file upload and browser recording with visual feedback
 - **ProcessingView**: Displays animated loading states with step-by-step progress indicators
-- **PresentationView**: Slide navigation system with current slide display and speaker notes
+- **PresentationView**: Slide navigation system with current slide display, speaker notes, PDF export, and Google Slides export
+- **SavedPresentations**: Browse, view, and manage previously created presentations
 - **Shared Schema**: TypeScript types shared between client and server for type safety
 
 ### Development and Build Architecture

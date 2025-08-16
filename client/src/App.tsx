@@ -6,20 +6,29 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import AudioInput from "./components/AudioInput.tsx";
 import ProcessingView from "./components/ProcessingView.tsx";
 import PresentationView from "./components/PresentationView.tsx";
-import { Presentation } from "@shared/schema";
-import { Mic, Clock, Presentation as PresentationIcon } from "lucide-react";
+import SavedPresentations from "./components/SavedPresentations.tsx";
+import { Presentation, PresentationRecord } from "@shared/schema";
+import { Mic, Clock, Presentation as PresentationIcon, Archive, Plus } from "lucide-react";
 
-type AppState = 'input' | 'processing' | 'presentation';
+type AppState = 'input' | 'processing' | 'presentation' | 'saved';
 
 function App() {
   const [appState, setAppState] = useState<AppState>('input');
   const [presentationData, setPresentationData] = useState<Presentation | null>(null);
+  const [currentPresentationRecord, setCurrentPresentationRecord] = useState<PresentationRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const resetApp = () => {
     setAppState('input');
     setPresentationData(null);
+    setCurrentPresentationRecord(null);
     setError(null);
+  };
+
+  const viewSavedPresentation = (record: PresentationRecord) => {
+    setCurrentPresentationRecord(record);
+    setPresentationData({ slides: Array.isArray(record.slides) ? record.slides : [] });
+    setAppState('presentation');
   };
 
   const progressSteps = [
@@ -41,6 +50,34 @@ function App() {
                     <Mic className="text-white text-sm" />
                   </div>
                   <h1 className="text-xl font-semibold text-secondary">Voice-to-Slide Generator</h1>
+                </div>
+                
+                {/* Navigation buttons */}
+                <div className="flex space-x-2">
+                  <button
+                    onClick={() => setAppState('input')}
+                    className={`px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors ${
+                      appState === 'input' || appState === 'processing'
+                        ? 'bg-primary text-white'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                    data-testid="button-new-presentation"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>New</span>
+                  </button>
+                  <button
+                    onClick={() => setAppState('saved')}
+                    className={`px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors ${
+                      appState === 'saved'
+                        ? 'bg-primary text-white'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                    data-testid="button-saved-presentations"
+                  >
+                    <Archive className="w-4 h-4" />
+                    <span>Saved</span>
+                  </button>
                 </div>
                 
                 {/* Progress indicator */}
@@ -119,7 +156,14 @@ function App() {
             {appState === 'presentation' && presentationData && (
               <PresentationView 
                 presentationData={presentationData} 
+                presentationRecord={currentPresentationRecord}
                 onStartOver={resetApp}
+              />
+            )}
+            
+            {appState === 'saved' && (
+              <SavedPresentations
+                onViewPresentation={viewSavedPresentation}
               />
             )}
           </main>
