@@ -160,19 +160,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Google OAuth routes
   app.get('/auth/google', (req, res) => {
-    console.log('Starting Google OAuth flow');
-    console.log('Request host:', req.get('host'));
-    console.log('Request protocol:', req.protocol);
-    console.log('REPLIT_DEV_DOMAIN:', process.env.REPLIT_DEV_DOMAIN);
-    
-    // Get the current base URL dynamically
-    const protocol = req.get('x-forwarded-proto') || req.protocol;
-    const host = req.get('host');
-    const baseUrl = `${protocol}://${host}`;
-    
-    const authUrl = getAuthUrl(baseUrl);
-    console.log('Generated auth URL:', authUrl);
-    res.redirect(authUrl);
+    try {
+      console.log('=== Starting Google OAuth flow ===');
+      console.log('Request host:', req.get('host'));
+      console.log('Request protocol:', req.protocol);
+      console.log('X-Forwarded-Proto:', req.get('x-forwarded-proto'));
+      console.log('REPLIT_DEV_DOMAIN:', process.env.REPLIT_DEV_DOMAIN);
+      console.log('GOOGLE_CLIENT_ID:', process.env.GOOGLE_CLIENT_ID ? 'Set' : 'Missing');
+      console.log('GOOGLE_CLIENT_SECRET:', process.env.GOOGLE_CLIENT_SECRET ? 'Set' : 'Missing');
+      
+      // Get the current base URL dynamically
+      const protocol = req.get('x-forwarded-proto') || req.protocol;
+      const host = req.get('host');
+      const baseUrl = `${protocol}://${host}`;
+      
+      console.log('Base URL:', baseUrl);
+      
+      const authUrl = getAuthUrl(baseUrl);
+      console.log('Generated auth URL:', authUrl);
+      console.log('=== Redirecting to Google ===');
+      res.redirect(authUrl);
+    } catch (error) {
+      console.error('Error in /auth/google:', error);
+      res.status(500).send(`OAuth initialization error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   });
 
   app.get('/auth/google/callback', async (req, res) => {
