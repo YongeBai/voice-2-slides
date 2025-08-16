@@ -1,10 +1,19 @@
 import { google } from 'googleapis';
 import { Slide } from '@shared/schema';
 
+// Get the correct domain for Replit
+const getRedirectUri = () => {
+  if (process.env.REPLIT_DEV_DOMAIN) {
+    return `${process.env.REPLIT_DEV_DOMAIN}/auth/google/callback`;
+  }
+  // Fallback for local development
+  return 'http://localhost:5000/auth/google/callback';
+};
+
 const oauth2Client = new google.auth.OAuth2(
   process.env.GOOGLE_CLIENT_ID,
   process.env.GOOGLE_CLIENT_SECRET,
-  `${process.env.REPLIT_DEV_DOMAIN || 'http://localhost:5000'}/auth/google/callback`
+  getRedirectUri()
 );
 
 export function getAuthUrl() {
